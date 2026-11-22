@@ -1,0 +1,8 @@
+lib <- Sys.getenv("R_LIBS_USER", unset = .libPaths()[1]); .libPaths(c(lib, .libPaths()))
+options(repos=c(CRAN="https://cloud.r-project.org"), Ncpus=16)
+pk <- c("remotes","flexsurv","rstpm2","flexsurvcure","IPDfromKM","jsonlite")
+install.packages(setdiff(pk, rownames(installed.packages())), lib=lib)
+remotes::install_github("raredd/kmdata", lib=lib, upgrade="never")
+print(intersect(rownames(installed.packages()), c(pk,"kmdata")))
+install.packages(setdiff(c("rstan", "rstantools"), rownames(installed.packages())), lib=lib)
+remotes::install_github("chjackson/survextrap", lib=lib, upgrade="never", dependencies=TRUE)

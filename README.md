@@ -1,0 +1,70 @@
+# LIFT: long-term inference from trials
+
+Code for the article *Forecasting the long-term survival benefit of cancer drugs from immature trial data*.
+
+LIFT forecasts the long-term overall survival of both arms of a randomized trial from the data available at an early data cut. A simulator of two-arm trials encodes how cancer survival curves behave (prognostic subgroups, cured fractions, delayed or waning treatment effects, background mortality of survivors). A transformer is trained on millions of simulated trials to map the monthly life tables of both arms to a joint predictive distribution of their excess hazard, and the hazard of the age- and sex-matched population is added to give survival. The trained network is applied unchanged to real trials and needs no trial-specific model selection.
+
+The repository also contains the pipeline that reconstructs individual patient data from published Kaplan-Meier curves, the comparator methods, and every analysis reported in the article.
+
+## Data
+
+The reconstructed data, the NICE sampling frame, the extracted appraisal predictions and all analysis outputs are available on Zenodo: https://doi.org/10.5281/zenodo.24450184. Unzip the archive at the root of this repository. It creates `data/` and `results/` in the layout the code expects.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/sim.py` | Simulator of two-arm oncology trials and the hyperprior |
+| `src/model.py` | Transformer encoder, generator of excess hazards, scoring-rule loss |
+| `src/train_syn.py` | Training on simulated trials |
+| `src/realdata.py` | Life tables, background mortality (UK life tables) and model inputs for real trials |
+| `src/run_real.py` | Forecast tests (earlier data cut as input, later data cut as truth) for LIFT and the comparators |
+| `src/eb.py`, `src/evaluate.py` | Model loading, sampling and evaluation helpers |
+| `src/build_e2.py`, `src/run_e2.py`, `src/run_lt_trunc.py` | Benchmarks on historical trials and artificially truncated long-term curves |
+| `src/impact.py`, `src/stats_cluster.py`, `src/decisive.py`, `src/maturity.py`, `src/robustness_final.py` | Decision metrics, trial-clustered inference, equivalent follow-up, data maturity, sensitivity analyses |
+| `src/landmark_e3.py` | Arm-level landmark survival forecasts |
+| `src/mechanisms.py`, `src/country_bg.py` | Hazard ratios over time, waning and crossover, standardized mortality ratios, country-specific background mortality |
+| `src/nice_landmarks.py`, `src/e6b_diagnostics.py` | Scoring of survival predictions in NICE appraisals |
+| `src/crosscut.py`, `src/qc_facts.py`, `src/double_read.py` | Consistency of data cuts and quality control of the reconstructed data |
+| `scripts/digitize/` | Reconstruction of individual patient data from published figures (panel detection, curve extraction, risk tables, Guyot algorithm, checks against published statistics) |
+| `scripts/nice/` | Census of NICE appraisals, identification of pivotal trials and data cuts, extraction of appraisal predictions |
+| `scripts/baselines.R`, `scripts/survextrap_bl.R`, `scripts/pfn_baseline.py` | Comparators (flexsurv parametric models, Royston-Parmar and relative-survival splines, cure models, survextrap, SurvivalPFN) |
+| `scripts/*_chain.sh` | End-to-end pipelines |
+| `figures/` | Scripts that draw the figures of the article |
+
+## Installation
+
+Python 3.10 or later with a CUDA-capable GPU for training:
+
+```bash
+pip install -r requirements.txt
+```
+
+The comparators need R 4.3 or later with `flexsurv`, `flexsurvcure`, `survextrap` and `kmdata` (`Rscript scripts/install_r.R`). SurvivalPFN is loaded from its public release (https://github.com/shi-ang/SurvivalPFN).
+
+## Usage
+
+Train LIFT on simulated trials (40,000 steps of 256 trials):
+
+```bash
+python src/train_syn.py --v2 --marg_w 1.0 --out runs/syn_v4
+```
+
+Run the forecast tests and all downstream analyses with the trained model at `runs/syn_v4/model.pt`:
+
+```bash
+bash scripts/baseline_chain.sh      # comparators (R and SurvivalPFN)
+bash scripts/final_chain.sh         # LIFT forecasts, data-cut consistency, long-term analyses, decision metrics
+```
+
+`scripts/downstream_chain.sh` reruns only the analyses from saved forecasts. The raw comparator outputs are included in the Zenodo archive, so the analyses can be reproduced without R. Set `PY` to choose the Python interpreter used by the shell pipelines.
+
+Reconstruction from figures (`scripts/data_chain.sh`) requires the source publications, which are not redistributed for copyright reasons. Figure reading uses a vision-language model served through an OpenAI-compatible endpoint (`VLM_URL`).
+
+## Citation
+
+If you use this code or data, please cite the article and the Zenodo record (https://doi.org/10.5281/zenodo.24450184).
+
+## Licence
+
+Code is released under the MIT licence. Data are released under CC BY 4.0.
