@@ -412,119 +412,60 @@ arrow(135.0, 94.2, 135.0, 110.4, col=VIOLET, lw=0.7, ls=(0, (2.5, 1.5)), ms=4.5)
 arrow(118.5, 94.2, 114.5, 95.0, col=VIOLET, lw=0.7, ls=(0, (2.5, 1.5)), ms=4.5)
 
 # =====================================================================================
-# c  Validation and evaluation
+# c  Validation design
 # =====================================================================================
-header(71.5, "c", "Validation and evaluation")
-cw4 = (W - 8 - 3 * 2.5) / 4
-cards = [("Forecast tests", "earlier data cut as input,\nlater data cut as the answer"),
-         ("Seven comparator methods", "as used in NICE submissions,\n18 candidate models in all"),
-         ("Simulated trials", "true long-term survival known,\nSupplementary Note 1"),
-         ("Appraisal predictions", "company, review group and\ncommittee documents")]
-for k, (ttl, sub) in enumerate(cards):
-    x0 = 4 + k * (cw4 + 2.5)
-    rbox(x0, 46.5, cw4, 20.5, fc="white", ec=GREY_L, lw=0.5)
-    T(x0 + 2, 64.4, ttl, fontsize=6.0, fontweight="bold", va="center")
-    T(x0 + 2, 61.4, sub, fontsize=4.8, color=INK2, va="top", linespacing=1.15)
+header(71.5, "c", "Validation design")
 
+# left: every forecast test, input follow-up and later follow-up to the evaluation horizon
+mt = pd.read_csv(RES / "real_pairs_syn_v4_meta.csv")
+mt["ici"] = mt.drug_class.astype(str).str.contains("IO")
+mt = mt.sort_values(["fu_early", "tau"]).reset_index(drop=True)
+ax = A(13, 9.5, 74, 49)
+LIGHT = {True: "#b8cdec", False: "#a7d9c6"}
+for i, rw in mt.iterrows():
+    col = BLUE if rw.ici else AQUA
+    ax.plot([0, rw.fu_early], [i, i], color=col, lw=0.75, solid_capstyle="butt")
+    ax.plot([rw.fu_early, rw.tau], [i, i], color=LIGHT[rw.ici], lw=0.75, solid_capstyle="butt")
+ax.set_xlim(0, 132); ax.set_ylim(-1.5, len(mt) + 0.5)
+ax.set_xticks([0, 24, 48, 72, 96, 120]); ax.set_yticks([0, 50, 100])
+ax.set_yticklabels(["1", "50", "100"])
+ax.set_xlabel("Months since randomization", fontsize=5.4, labelpad=1.5)
+ax.set_ylabel(f"Forecast tests ({len(mt)} in {mt.trial.nunique()} trials),\nordered by input follow-up", fontsize=5.4, labelpad=1.5, linespacing=1.1)
+thin(ax); ax.tick_params(labelsize=4.8)
+from matplotlib.lines import Line2D
+hs = [Line2D([], [], color=BLUE, lw=1.4, label="ICI, input data cut"),
+      Line2D([], [], color=LIGHT[True], lw=1.4, label="ICI, later follow-up to horizon"),
+      Line2D([], [], color=AQUA, lw=1.4, label="Other classes, input data cut"),
+      Line2D([], [], color=LIGHT[False], lw=1.4, label="Other classes, later follow-up to horizon")]
+ax.legend(handles=[hs[0], hs[2], hs[1], hs[3]], loc="lower left", ncol=2, fontsize=4.6, handlelength=1.6,
+          labelspacing=0.3, columnspacing=1.2, borderaxespad=0.0, bbox_to_anchor=(0.0, 1.02))
 
-def chip(x, y, s, fc=GREY_XL, col=INK2, w=None, bold=False):
-    w = w or (0.86 * len(s) + 2.0)
-    rbox(x, y, w, 3.6, fc=fc, ec="none", r=0.9, z=2)
-    T(x + w / 2, y + 1.8, s, fontsize=4.6, color=col, ha="center", va="center", fontweight="bold" if bold else None)
-    return x + w + 1.0
-
-
-x0 = 4 + 2
-rbox(x0, 49.5, 12.5, 3.6, fc=BLUE, r=0.6, z=2); T(x0 + 6.25, 51.3, "earlier cut", fontsize=4.6, color="white",
-                                                    ha="center", va="center", fontweight="bold")
-rbox(x0 + 12.8, 49.5, 22.5, 3.6, fc=GREY_L, r=0.6, z=2); T(x0 + 24.05, 51.3, "later cut, 126 tests", fontsize=4.6,
-                                                             color=INK, ha="center", va="center")
-x1 = 4 + cw4 + 2.5 + 2
-xx = chip(x1, 53.6, "Parametric")
-xx = chip(xx, 53.6, "Splines")
-chip(xx, 53.6, "Relative survival")
-xx = chip(x1, 49.2, "Cure models")
-xx = chip(xx, 49.2, "survextrap")
-chip(xx, 49.2, "SurvivalPFN")
-x2 = 4 + 2 * (cw4 + 2.5) + 2
-xx = chip(x2, 49.5, "300 held-out trials")
-x3 = 4 + 3 * (cw4 + 2.5) + 2
-xx = chip(x3, 49.5, "48 predictions")
-chip(xx, 49.5, "12 appraisals")
-
-# six result thumbnails
-cw6 = (W - 8 - 5 * 2.2) / 6
-thumbs = [("Accuracy", "error of the forecast\nsurvival gain", "Figure 2"),
-          ("Decisions", "wrong side of a\n3-month threshold", "Figure 3"),
-          ("Follow-up", "data needed for the\nsame accuracy", "Figure 3"),
-          ("Effect over time", "hazard ratio of immune\ncheckpoint inhibitors", "Figure 4"),
-          ("Long-term survivors", "mortality relative to\nthe population", "Figure 4"),
-          ("Appraisals", "errors of NICE\npredictions by arm", "Figure 5")]
-for k, (ttl, sub, tag) in enumerate(thumbs):
-    x0 = 4 + k * (cw6 + 2.2)
-    rbox(x0, 4, cw6, 40, fc="white", ec=GREY_L, lw=0.5)
-    T(x0 + cw6 - 1.5, 41.6, tag, fontsize=4.6, color=INK2, ha="right", va="center", fontweight="bold")
-    T(x0 + 1.8, 12.2, ttl, fontsize=6.0, fontweight="bold", va="center")
-    T(x0 + 1.8, 9.6, sub, fontsize=4.7, color=INK2, va="top", linespacing=1.15)
-    ax = A(x0 + 4.5, 18.5, cw6 - 7, 19)
-    thin(ax); ax.tick_params(labelsize=4.2)
-    if k == 0:
-        mae = [0.95, 1.72, 1.94, 1.95, 2.11, 2.16, 2.16, 2.84]
-        cols = [BLUE] + [GREY_L] * 7
-        ax.barh(np.arange(8)[::-1], mae, color=cols, height=0.7, lw=0)
-        ax.set_yticks([]); ax.spines["left"].set_visible(False)
-        ax.set_xlim(0, 3); ax.set_xticks([0, 1, 2, 3])
-        ax.text(1.05, 7, "LIFT", fontsize=4.6, color=BLUE, va="center", fontweight="bold")
-        ax.text(0.08, 3, "current methods", fontsize=4.4, color=INK, va="center")
-        ax.set_xlabel("Months", fontsize=4.4, labelpad=0.8)
-    elif k == 1:
-        ax.bar([0], [11], color=BLUE, width=0.6, lw=0)
-        ax.bar([1], [23], color=GREY_L, width=0.6, lw=0)
-        ax.plot([1, 1], [21, 25], color=INK2, lw=0.6)
-        ax.text(0, 12.5, "11%", ha="center", fontsize=4.8, color=BLUE, fontweight="bold")
-        ax.text(1, 26.5, "21–25%", ha="center", fontsize=4.8, color=INK2)
-        ax.set_xticks([0, 1]); ax.set_xticklabels(["LIFT", "current"], fontsize=4.6)
-        ax.set_ylim(0, 32); ax.set_yticks([0, 10, 20, 30])
-        ax.tick_params(axis="x", length=0)
-    elif k == 2:
-        fu = np.linspace(20, 90, 100)
-        ax.plot(fu, 2.6 * (120 / fu) ** 0.9 / 2.6, color=BLUE, lw=0.9)
-        ax.plot(fu, 4.1 * (120 / fu) ** 0.9 / 2.6, color=GREY, lw=0.9)
-        yv = 2.6 * (120 / 40) ** 0.9 / 2.6
-        x2_ = 120 / (yv * 2.6 / 4.1) ** (1 / 0.9)
-        ax.annotate("", xy=(x2_, yv), xytext=(40, yv),
-                    arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.6, mutation_scale=4))
-        ax.text((40 + x2_) / 2, yv + 0.25, "+24 months", fontsize=4.4, ha="center", va="bottom")
-        ax.set_xlim(20, 90); ax.set_ylim(0, 5); ax.set_yticks([])
-        ax.set_xticks([24, 48, 72])
-        ax.set_xlabel("Follow-up (months)", fontsize=4.4, labelpad=0.8)
-        ax.set_ylabel("Error", fontsize=4.4, labelpad=0.8)
-    elif k == 3:
-        v = [0.74, 0.69, 0.70, 0.78, 0.76, 0.77]
-        ax.plot(range(6), v, "o-", color=BLUE, ms=2.0, lw=0.8)
-        ax.axhline(1, color=INK2, lw=0.4)
-        ax.set_ylim(0.55, 1.08); ax.set_yticks([0.6, 0.8, 1.0])
-        ax.set_xticks([0, 5]); ax.set_xticklabels(["0–6", "60–120"], fontsize=4.2)
-        ax.set_xlabel("Months", fontsize=4.4, labelpad=0.8)
-    elif k == 4:
-        smr = [35.0, 33.1, 22.9, 15.1, 8.9, 7.2]
-        ax.plot(range(1, 7), smr, "o-", color=BLUE, ms=2.0, lw=0.8)
-        ax.axhline(1, color=INK2, lw=0.4)
-        ax.set_yscale("log"); ax.minorticks_off()
-        ax.set_yticks([1, 10]); ax.set_yticklabels(["1", "10"]); ax.set_ylim(0.8, 50)
-        ax.set_xticks([1, 3, 5]); ax.set_xlabel("Year", fontsize=4.4, labelpad=0.8)
-        ax.text(5.2, 12, "8.9", fontsize=4.6, color=BLUE, fontweight="bold")
-    else:
-        n = pd.read_csv(RES / "nice_landmarks_scored.csv")
-        s = n[(n.scored == True) & (n.adjusted == False)]
-        rg2 = np.random.default_rng(2)
-        for i, side in enumerate(["control", "experimental"]):
-            e_ = s[s.side == side].err_nice.values
-            ax.scatter(i + rg2.uniform(-0.18, 0.18, len(e_)), e_, s=2.5, color=[GREY, BLUE][i], lw=0, alpha=0.8)
-            ax.plot([i - 0.3, i + 0.3], [e_.mean()] * 2, color=INK, lw=0.8)
-        ax.axhline(0, color=INK2, lw=0.4)
-        ax.set_xticks([0, 1]); ax.set_xticklabels(["control", "experimental"], fontsize=4.2)
-        ax.tick_params(axis="x", length=0)
-        ax.set_xlim(-0.6, 1.6); ax.set_ylim(-16, 16); ax.set_yticks([-10, 0, 10])
+# right: which data each analysis uses
+cols = ["Forecast tests (126)", "Most mature data cuts (135)", "Appraisal predictions (48)", "Simulated trials (300)"]
+rows = [("Error of the forecast gain", "Fig. 2a–d", (1, 0, 0, 1)),
+        ("Arm-level survival", "Fig. 2e", (1, 0, 0, 0)),
+        ("Decision errors and probabilities", "Fig. 3a,b", (1, 0, 0, 0)),
+        ("Follow-up and data maturity", "Fig. 3c–e", (1, 0, 0, 0)),
+        ("Treatment effect over time", "Fig. 4a–c", (0, 1, 0, 0)),
+        ("Mortality of long-term survivors", "Fig. 4d", (0, 1, 0, 0)),
+        ("Survival predictions in appraisals", "Fig. 5", (0, 0, 1, 0))]
+CX0, DX = 136.0, 8.2
+RY0, DY = 51.5, 6.0
+x_last = CX0 + DX * (len(cols) - 1)
+for i, (lab, figref, use) in enumerate(rows):
+    y = RY0 - i * DY
+    if i % 2 == 0:
+        cv.add_patch(Rectangle((96.5, y - DY / 2), x_last + 4.5 - 96.5, DY, fc="white", ec="none", zorder=1))
+    T(133.0, y, lab, fontsize=5.2, ha="right", va="center")
+    T(x_last + 5.0, y, figref, fontsize=5.0, color=INK2, va="center")
+    for j, u in enumerate(use):
+        x = CX0 + j * DX
+        if u:
+            cv.add_patch(Circle((x, y), 1.15, fc=BLUE, ec="none", zorder=4))
+        else:
+            cv.add_patch(Circle((x, y), 0.45, fc=GREY_L, ec="none", zorder=4))
+for j, lab in enumerate(cols):
+    x = CX0 + j * DX
+    T(x - 0.8, RY0 + DY / 2 + 0.8, lab, fontsize=5.0, rotation=38, ha="left", va="bottom", rotation_mode="anchor")
 
 save(fig, "fig1_overview")
