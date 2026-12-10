@@ -76,7 +76,7 @@ for k, t in main.items():
 excl = {1: ("Excluded (n = 597)", "published before 2015, terminated, or not\nfor a solid-tumour indication", 8),
         2: ("Excluded (n = 3)", "not a systemic anticancer drug", 6),
         4: ("Excluded (n = 53)", "single-arm trial (33), indirect comparison only (9),\nrandomized phase 2 (8), "
-                                 "not a systemic drug (3)", 8),
+                                 "local treatment (3)", 8),
         5: ("Not included (n = 61)", "one data cut with follow-up below 48 months (47),\nno published intention-to-"
                                      "treat overall survival curve (11),\nnot randomized on full-text review (3)", 10.5),
         6: ("One long-term data cut only (n = 28)", "used in the long-term analyses", 6),
@@ -86,11 +86,6 @@ for k, (t1, t2, h) in excl.items():
     ym = (lv[k] + lv[k + 1]) / 2
     side(MX + MW / 2, EX, ym)
     box(EX, ym, EW, h, t1 + "\n" + t2, fc="white", ec=GREY_L, fs=5.4, bold_first=True, ha="left")
-# out-of-frame sensitivity set
-box(EX, lv[6], EW, 6, "Eligible trials outside the frame (n = 10)\nsensitivity analyses only", fc="white",
-    ec=GREY, ls=(0, (2.5, 1.5)), fs=5.4, bold_first=True, ha="left")
-cv.annotate("", xy=(MX + MW, lv[6]), xytext=(EX, lv[6]), zorder=1,
-            arrowprops=dict(arrowstyle="-", color=GREY, lw=0.6, ls=(0, (2.5, 1.5)), shrinkA=0, shrinkB=0))
 phase(lv[1] + BH / 2 + 1, lv[3] - BH / 2 - 1, "Identification")
 phase(lv[4] + BH / 2 + 1, lv[5] - BH / 2 - 1, "Screening")
 phase(lv[6] + BH / 2 + 1, lv[8] - BH / 2 - 1, "Included")

@@ -11,7 +11,7 @@ s = n[(n.scored == True) & (n.adjusted == False)].copy()
 print(len(s), s.ta.nunique(), s.trial.nunique())
 
 fig = plt.figure(figsize=(FULL, 70 * MM))
-AX = {"a": [0.08, 0.17, 0.42, 0.74], "b": [0.64, 0.17, 0.35, 0.74]}
+AX = {"a": [0.08, 0.17, 0.40, 0.74], "b": [0.69, 0.17, 0.30, 0.74]}
 SRC = {"company": ("Company", BLUE), "erg": ("Evidence review group", AQUA), "committee": ("Committee", VIOLET)}
 
 # ---------------- a: arm-level errors of appraisal predictions ----------------
@@ -44,11 +44,15 @@ for side in ["control", "experimental"]:
 
 # ---------------- b: survival benefit implied by the same model ----------------
 ax = fig.add_axes(AX["b"])
-ben = pd.DataFrame([("TA581, 60 mo", "company", 3.955, 0.279), ("TA581, 60 mo", "erg", 7.755, 0.279),
-                    ("TA600, 24 mo", "company", 17.869, 7.970), ("TA650, 24 mo", "company", 4.832, 2.707),
-                    ("TA650, 36 mo", "company", 9.500, 5.613), ("TA650, 24 mo", "company", 4.832, 2.707),
-                    ("TA650, 36 mo", "company", 9.600, 5.613), ("TA650, 60 mo", "company", 15.912, 8.868),
-                    ("TA683, 60 mo", "company", 2.794, 7.319), ("TA683, 60 mo", "erg", -4.206, 7.319)],
+# nice_landmarks.txt section C; labels give appraisal, source, submitted model and landmark
+ben = pd.DataFrame([("TA581 company, 60 mo", "company", 3.955, 0.279), ("TA581 ERG, 60 mo", "erg", 7.755, 0.279),
+                    ("TA600 company, 24 mo", "company", 17.869, 7.970),
+                    ("TA650 company base case, 24 mo", "company", 4.832, 2.707),
+                    ("TA650 company base case, 36 mo", "company", 9.500, 5.613),
+                    ("TA650 company exponential, 24 mo", "company", 4.832, 2.707),
+                    ("TA650 company exponential, 36 mo", "company", 9.600, 5.613),
+                    ("TA650 company exponential, 60 mo", "company", 15.912, 8.868),
+                    ("TA683 company, 60 mo", "company", 2.794, 7.319), ("TA683 ERG, 60 mo", "erg", -4.206, 7.319)],
                    columns=["ta", "src", "nice", "ours"])
 ben = ben.sort_values("nice").reset_index(drop=True)
 for i, r in ben.iterrows():
@@ -68,6 +72,6 @@ ax.spines["left"].set_visible(False)
 ax.legend(handles=[Line2D([], [], marker="o", ls="", color=BLUE, ms=4, label="Appraisal prediction"),
                    Line2D([], [], marker="D", ls="", color=INK, mfc="white", ms=3.4, label="LIFT")],
           loc="center right", fontsize=5.6, bbox_to_anchor=(1.0, 0.42))
-panel(ax, "b", x=-0.24, y=1.0)
+panel(ax, "b", x=-0.62, y=1.0)
 
 save(fig, "fig5_appraisals")
