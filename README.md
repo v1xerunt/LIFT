@@ -8,7 +8,7 @@ The repository also contains the pipeline that reconstructs individual patient d
 
 ## Data
 
-The reconstructed data, the NICE sampling frame, the extracted appraisal predictions and all analysis outputs are available on Zenodo: https://doi.org/10.5281/zenodo.24450184. Unzip `LIFT_data.zip` at the root of this repository. It creates `data/` and `results/` in the layout the code expects.
+The reconstructed data, the NICE sampling frame, the extracted appraisal predictions and all analysis outputs are available on Zenodo: https://doi.org/10.5281/zenodo.24450183. Unzip `LIFT_data.zip` at the root of this repository. It creates `data/` and `results/` in the layout the code expects.
 
 The trained model is in `LIFT_model_weights.zip` in the same record, with a model card. Copy `main_syn_v4/model.pt` to `runs/syn_v4/model.pt` to run the forecasts without retraining.
 
@@ -65,7 +65,7 @@ Reconstruction from figures (`scripts/data_chain.sh`) requires the source public
 
 ## Citation
 
-If you use this code or data, please cite the article and the Zenodo record (https://doi.org/10.5281/zenodo.24450184).
+If you use this code or data, please cite the article and the Zenodo record (https://doi.org/10.5281/zenodo.24450183).
 
 ## Licence
 
