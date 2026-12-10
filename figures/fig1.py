@@ -500,20 +500,20 @@ for k, (ttl, sub, tag) in enumerate(thumbs):
         ax.set_xlabel("Follow-up (months)", fontsize=4.4, labelpad=0.8)
         ax.set_ylabel("Error", fontsize=4.4, labelpad=0.8)
     elif k == 3:
-        v = [0.73, 0.70, 0.71, 0.79, 0.78, 0.77]
+        v = [0.74, 0.69, 0.70, 0.78, 0.76, 0.77]
         ax.plot(range(6), v, "o-", color=BLUE, ms=2.0, lw=0.8)
         ax.axhline(1, color=INK2, lw=0.4)
         ax.set_ylim(0.55, 1.08); ax.set_yticks([0.6, 0.8, 1.0])
         ax.set_xticks([0, 5]); ax.set_xticklabels(["0–6", "60–120"], fontsize=4.2)
         ax.set_xlabel("Months", fontsize=4.4, labelpad=0.8)
     elif k == 4:
-        smr = [32.4, 31.5, 22.7, 14.2, 9.6, 8.1]
+        smr = [35.0, 33.1, 22.9, 15.1, 8.9, 7.2]
         ax.plot(range(1, 7), smr, "o-", color=BLUE, ms=2.0, lw=0.8)
         ax.axhline(1, color=INK2, lw=0.4)
         ax.set_yscale("log"); ax.minorticks_off()
         ax.set_yticks([1, 10]); ax.set_yticklabels(["1", "10"]); ax.set_ylim(0.8, 50)
         ax.set_xticks([1, 3, 5]); ax.set_xlabel("Year", fontsize=4.4, labelpad=0.8)
-        ax.text(5.2, 13, "9.6", fontsize=4.6, color=BLUE, fontweight="bold")
+        ax.text(5.2, 12, "8.9", fontsize=4.6, color=BLUE, fontweight="bold")
     else:
         n = pd.read_csv(RES / "nice_landmarks_scored.csv")
         s = n[(n.scored == True) & (n.adjusted == False)]

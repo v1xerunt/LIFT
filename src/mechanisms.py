@@ -45,27 +45,55 @@ def comparisons():
     if excl.exists(): cv = cv[~cv.trial.isin(pd.read_csv(excl).trial)]
     out = []
     for trial, g in cv.groupby("trial"):
-        best = None
-        for c, gc in g.groupby("cut"):
-            gc = gc.drop_duplicates(["arm", "n"])
+        res = _trial_comparisons(trial, g)
+        if not res and g.comparison.nunique() > 1:
+            # multi-arm trial whose comparisons have their own control populations (KEYNOTE-048: EXTREME N 300 for
+            # pembrolizumab alone, N 278 for pembrolizumab-chemotherapy): take each comparison separately (2026-12-10)
+            for _, gs in g.groupby("comparison"): res += _trial_comparisons(trial, gs)
+        out += res
+    return out
+
+
+def _trial_comparisons(trial, g):
+    out = []
+    best = None
+    bycut = {}
+    for c, gc in g.groupby("cut"):
+        gc = gc.drop_duplicates(["arm", "n"])
+        bycut[c] = (gc, control_flags(trial, list(gc.arm), list(gc.is_control)))
+    # reference (ITT) control N of the trial: the control N that recurs in the most cuts, then the largest
+    # (as in run_real.build_items); keeps pooled populations such as CheckMate 017+057 (N 427) out
+    cn = [n for gc, fl in bycut.values() for n in gc[np.array(fl)].n]
+    recur = lambda n: sum(any(abs(m - n) <= 0.03 * n for m in gc[np.array(fl)].n) for gc, fl in bycut.values())
+    ref_n = max(cn, key=lambda n: (recur(n), n)) if cn else None
+    for c, (gc, fl) in bycut.items():
+        if sum(fl) > 1 and "population" in gc:
+            # a cut can hold the ITT curves and subgroup curves (PRIMA overall + BRCAwt, SOLO2 FAS + gBRCAm, ...):
+            # keep the population whose control arm matches the reference N. Before 2026-12-10 such cuts were
+            # skipped, which dropped ordinary two-arm trials (ADAURA, PRIMA, SOLO2, ALSYMPCA, EV-302, ...).
+            ctl = gc[np.array(fl)]
+            ctl = ctl[(ctl.n - ref_n).abs() <= 0.03 * ref_n]
+            if len(ctl) == 0: continue
+            pop = gc.population.fillna("")
+            gc = gc[pop == pop.loc[ctl.n.idxmax()]]
             fl = control_flags(trial, list(gc.arm), list(gc.is_control))
-            if sum(fl) != 1: continue
-            ctrl = gc[np.array(fl)].iloc[0]
-            fu = max(load_curve(f).time.max() for f in gc.file)
-            key = (ctrl.n, fu)                                             # full population first, then maturity
-            if best is None or key > best[0]: best = (key, c, gc, fl)
-        if best is None: continue
-        _, c, gc, fl = best
+        if sum(fl) != 1: continue
         ctrl = gc[np.array(fl)].iloc[0]
-        age, male = demographics(trial)
-        canc = str(gc.cancer.iloc[0]).lower()
-        if "prostat" in canc: male = 1.0
-        elif "breast" in canc: male = 0.0
-        for (_, r), f in zip(gc.iterrows(), fl):
-            if f: continue
-            out.append(dict(trial=trial, cut=c, io=is_io(r.drug_class), cancer=r.cancer, drug_class=r.drug_class,
-                            ctrl=load_curve(ctrl.file), trt=load_curve(r.file), arm=r.arm, age=age, male=male,
-                            fu=max(load_curve(r.file).time.max(), load_curve(ctrl.file).time.max())))
+        fu = max(load_curve(f).time.max() for f in gc.file)
+        key = (ctrl.n, fu)                                             # full population first, then maturity
+        if best is None or key > best[0]: best = (key, c, gc, fl)
+    if best is None: return out
+    _, c, gc, fl = best
+    ctrl = gc[np.array(fl)].iloc[0]
+    age, male = demographics(trial)
+    canc = str(gc.cancer.iloc[0]).lower()
+    if "prostat" in canc: male = 1.0
+    elif "breast" in canc: male = 0.0
+    for (_, r), f in zip(gc.iterrows(), fl):
+        if f: continue
+        out.append(dict(trial=trial, cut=c, io=is_io(r.drug_class), cancer=r.cancer, drug_class=r.drug_class,
+                        ctrl=load_curve(ctrl.file), trt=load_curve(r.file), arm=r.arm, age=age, male=male,
+                        fu=max(load_curve(r.file).time.max(), load_curve(ctrl.file).time.max())))
     return out
 
 

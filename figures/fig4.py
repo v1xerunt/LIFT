@@ -14,10 +14,11 @@ ICI, OTH = BLUE, AQUA
 # ---------------- a: pooled hazard ratio by interval (random effects) ----------------
 ax = fig.add_axes(AX["a"])
 ints = ["0–6", "6–12", "12–24", "24–36", "36–60", "60–120"]
-hr = {"ici": [(0.73, 0.68, 0.80, 57), (0.70, 0.66, 0.75, 58), (0.71, 0.67, 0.76, 58), (0.79, 0.71, 0.87, 56),
-              (0.78, 0.70, 0.86, 41), (0.77, 0.65, 0.91, 14)],
-      "oth": [(0.67, 0.59, 0.76, 51), (0.77, 0.71, 0.83, 57), (0.79, 0.75, 0.83, 61), (0.82, 0.75, 0.89, 54),
-              (0.81, 0.73, 0.90, 44), (0.98, 0.79, 1.21, 27)]}
+# mechanisms_ittfix.log (2026-12-10): 135 comparisons, 122 trials
+hr = {"ici": [(0.74, 0.68, 0.80, 62), (0.69, 0.65, 0.73, 62), (0.70, 0.66, 0.75, 63), (0.78, 0.71, 0.85, 61),
+              (0.76, 0.69, 0.84, 50), (0.77, 0.65, 0.91, 18)],
+      "oth": [(0.68, 0.61, 0.76, 55), (0.77, 0.71, 0.84, 65), (0.79, 0.75, 0.83, 69), (0.83, 0.76, 0.90, 63),
+              (0.83, 0.76, 0.91, 53), (0.95, 0.79, 1.13, 34)]}
 for k, (key, col, lab) in enumerate([("ici", ICI, "Immune checkpoint inhibitors"), ("oth", OTH, "Other drug classes")]):
     v = np.array(hr[key])
     x = np.arange(6) + (k - 0.5) * 0.22
@@ -32,17 +33,17 @@ ax.set_xticks(range(6)); ax.set_xticklabels(ints)
 ax.set_xlabel("Months since randomization")
 ax.set_ylabel("Pooled hazard ratio\n(experimental vs control)")
 ax.legend(loc="upper left", fontsize=5.8)
-ax.text(0.99, 0.02, "121 comparisons, 109 trials, most mature data cut", transform=ax.transAxes, ha="right",
+ax.text(0.99, 0.02, "135 comparisons, 122 trials, most mature data cut", transform=ax.transAxes, ha="right",
         fontsize=5.4, color=INK2)
 panel(ax, "a", x=-0.15)
 
 # ---------------- b: is the ICI effect waning? ----------------
 ax = fig.add_axes(AX["b"])
-rows = [("All ICI comparisons", 1.08, 0.97, 1.22, 55, INK),
-        ("Intervals with ≥10 deaths", 1.07, 0.96, 1.20, 45, INK),
-        ("Crossover not permitted", 1.01, 0.86, 1.18, 36, BLUE),
-        ("Crossover permitted", 1.21, 1.04, 1.40, 19, VIOLET),
-        ("Other drug classes", 1.06, 0.94, 1.20, 51, AQUA)]
+rows = [("All ICI comparisons", 1.06, 0.96, 1.18, 60, INK),
+        ("Intervals with ≥10 deaths", 1.02, 0.92, 1.14, 50, INK),
+        ("Crossover not permitted", 0.98, 0.86, 1.13, 41, BLUE),
+        ("Crossover permitted", 1.22, 1.06, 1.40, 19, VIOLET),
+        ("Other drug classes", 1.08, 0.96, 1.21, 59, AQUA)]
 for i, (lab, v, lo, hi, k, col) in enumerate(rows):
     y = len(rows) - 1 - i
     ax.plot([lo, hi], [y, y], color=col, lw=0.9)
@@ -64,8 +65,8 @@ panel(ax, "b", x=-0.62)
 
 # ---------------- c: which arm moves? ----------------
 ax = fig.add_axes(AX["c"])
-arm = {"Crossover\npermitted": [(0.51, 0.39, 0.66), (0.62, 0.46, 0.83)],
-       "Crossover not\npermitted": [(0.75, 0.64, 0.87), (0.76, 0.63, 0.92)]}
+arm = {"Crossover\npermitted": [(0.50, 0.38, 0.64), (0.62, 0.46, 0.82)],
+       "Crossover not\npermitted": [(0.67, 0.57, 0.77), (0.67, 0.56, 0.80)]}
 for i, (lab, vals) in enumerate(arm.items()):
     for j, (col, nm) in enumerate([(GREY, "Control arm"), (BLUE, "ICI arm")]):
         v, lo, hi = vals[j]
@@ -85,15 +86,15 @@ panel(ax, "c", x=-0.26, y=1.04)
 
 # ---------------- d: excess mortality of long-term survivors ----------------
 ax = fig.add_axes(AX["d"])
-smr_e = [(32.4, 27.9, 37.6, 58), (31.5, 26.8, 37.1, 58), (22.7, 19.5, 26.5, 57), (14.2, 12.2, 16.6, 50),
-         (9.6, 8.1, 11.5, 36), (8.1, 6.3, 10.6, 24), (3.8, 2.0, 7.1, 8), (2.7, 1.5, 5.1, 5), (2.5, 1.6, 4.1, 5),
+smr_e = [(35.0, 30.0, 40.8, 63), (33.1, 28.2, 39.0, 63), (22.9, 19.5, 26.8, 62), (15.1, 12.8, 17.9, 57),
+         (8.9, 7.4, 10.7, 41), (7.2, 5.5, 9.4, 29), (4.0, 2.3, 6.8, 12), (2.7, 1.5, 5.1, 5), (2.5, 1.6, 4.1, 5),
          (3.2, 2.1, 4.7, 5)]
-smr_c = [(45.8, 39.9, 52.5, 58), (45.3, 38.2, 53.7, 58), (27.3, 22.7, 32.8, 54), (17.2, 14.5, 20.3, 46),
-         (13.7, 11.0, 17.0, 31), (9.4, 6.9, 12.8, 17), (7.2, 5.3, 9.9, 7), (4.8, 2.2, 10.5, 6), (5.8, 4.0, 8.2, 5)]
-mel = [28.8, 28.1, 19.5, 13.6, 7.4, 3.7, 2.0, 2.2, 2.2, 3.0]
+smr_c = [(49.6, 43.0, 57.1, 63), (47.8, 40.4, 56.4, 63), (28.1, 23.3, 33.9, 59), (18.2, 15.1, 22.0, 54),
+         (12.3, 9.8, 15.4, 36), (8.0, 5.9, 10.8, 22), (7.2, 5.4, 9.7, 8), (4.8, 2.2, 10.5, 6), (5.8, 4.0, 8.2, 5)]
+mel = [28.8, 28.1, 19.3, 13.8, 7.6, 3.5, 2.3, 2.2, 2.2, 3.0]
 yrs = np.arange(1, 11)
-ax.axvspan(6.5, 10.5, color=GREY_XL, lw=0, zorder=0)
-ax.text(8.5, 70, "Few trials\n(5–8 per year)", ha="center", fontsize=5.4, color=INK2, va="top")
+ax.axvspan(7.5, 10.5, color=GREY_XL, lw=0, zorder=0)
+ax.text(9.0, 70, "Few arms\n(5 per year)", ha="center", fontsize=5.4, color=INK2, va="top")
 v = np.array(smr_e)
 ax.fill_between(yrs, v[:, 1], v[:, 2], color=BLUE, alpha=0.15, lw=0)
 ax.plot(yrs, v[:, 0], "o-", color=BLUE, ms=3.6, lw=1.2, mec="white", mew=0.4, label="ICI arms, all tumours")
@@ -108,7 +109,7 @@ ax.set_ylim(0.8, 80)
 ax.set_xticks(yrs); ax.set_xlim(0.5, 10.5)
 ax.set_xlabel("Year since randomization")
 ax.set_ylabel("Mortality relative to the\nage- and sex-matched population")
-ax.annotate("Year 5, 9.6 (8.1–11.5)", xy=(5, 9.6), xytext=(2.6, 4.0), fontsize=5.8, color=BLUE,
+ax.annotate("Year 5, 8.9 (7.4–10.7)", xy=(5, 8.9), xytext=(2.6, 4.0), fontsize=5.8, color=BLUE,
             arrowprops=dict(arrowstyle="-", color=BLUE, lw=0.5))
 ax.legend(loc="upper right", fontsize=5.6, bbox_to_anchor=(0.62, 1.02))
 panel(ax, "d", x=-0.14, y=1.04)
