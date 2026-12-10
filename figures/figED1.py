@@ -94,9 +94,8 @@ phase(lv[6] + BH / 2 + 1, lv[8] - BH / 2 - 1, "Included")
 cv.text(121.5, 175, "b", fontsize=8.5, fontweight="bold", va="center")
 cv.text(126.5, 175, "Appraisal predictions", fontsize=6.8, fontweight="bold", va="center")
 BX, BW = 124, 44
-lb = {1: 166, 2: 147, 3: 120, 4: 88}
-mb = {1: "Appraisal documents of trials in\nthe evidence base (n = 32 appraisals)",
-      2: "Survival predictions extracted\n(n = 1,305)",
+lb = {2: 166, 3: 136, 4: 106}
+mb = {2: "Survival predictions extracted from\nappraisal documents (n = 1,305)",
       3: "Predictions matched to a trial,\npopulation and arm (n = 316)",
       4: "Predictions scored (n = 48,\n12 appraisals, 11 trials)"}
 for k, t in mb.items():
@@ -111,7 +110,7 @@ for k, (t1, t2) in {2: ("Excluded (n = 989)", "not matched to the"+"\n"+"evidenc
     xo = BX + BW / 2 + 3
     cv.plot([BX + BW / 2, xo], [ym, ym], color=INK2, lw=0.6, zorder=1)
     box(xo, ym, 178 - xo, h, t1 + "\n" + t2, fc="white", ec=GREY_L, fs=5.2, bold_first=True, ha="left")
-cv.text(BX, 78, "Company submissions, evidence review group reports\nand committee documents. Predictions for the "
+cv.text(BX, 96, "Company submissions, evidence review group reports\nand committee documents. Predictions for the "
                 "intention-\nto-treat population beyond the follow-up available to\nthe appraisal were compared "
                 "with later observed data.", fontsize=5.0, color=INK2, va="top", linespacing=1.25)
 
