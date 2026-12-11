@@ -21,7 +21,22 @@ def trial_inputs(df, age=63.0, io=0.0, bg_mult=1.0, male_frac=None):
     Sbg = np.exp(-np.concatenate([[0], np.cumsum(h[:-1])]))
     n = [(df.arm == a).sum() for a in (0, 1)]
     meta = np.array([age / 70, np.log(max(n[0], 1)) / 6, np.log(max(n[1], 1)) / 6, io, 1.0, 0.0], dtype=np.float32)
-    return dict(lt=lt.astype(np.float32), Sbg=Sbg.astype(np.float32), maxfu=np.float32(df.time.max()), meta=meta, h=h)
+    return dict(lt=lt.astype(np.float32), Sbg=Sbg.astype(np.float32), maxfu=np.float32(df.time.max()), meta=meta, h=h,
+                loghr=cox_loghr(df))
+
+
+def cox_loghr(df):
+    """Cox log HR (treatment vs control, Efron ties) of the observed early-cut data; NaN if not estimable.
+    Centres the trial-specific effect prior of the main LIFT setting (eb.main_samples)."""
+    import warnings
+    from lifelines import CoxPHFitter
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            b = float(CoxPHFitter().fit(df[["time", "event", "arm"]], "time", "event").params_["arm"])
+        return b if np.isfinite(b) else np.nan
+    except Exception:
+        return np.nan
 
 
 def to_torch(items, device="cuda"):

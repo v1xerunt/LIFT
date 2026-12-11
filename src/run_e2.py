@@ -9,7 +9,7 @@ import numpy as np, pandas as pd, torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from realdata import trial_inputs, km_grid, rmst_np, rmst_var_km
-from eb import load, Bank, samples, fit_lambda, score_matrix, lam_candidates, posterior_weights, mixture_samples, score
+from eb import load, Bank, samples, main_samples, fit_lambda, score_matrix, lam_candidates, posterior_weights, mixture_samples, score
 from evaluate import collect, summarize
 
 
@@ -44,8 +44,9 @@ def main(mp, tag="e2_f50", k=5, seed=0):
     model = load(mp)
     ids = [i.replace("_", "-") for i in meta.id]
     taus = bank.taus.cpu().numpy(); truth = bank.truth.cpu().numpy()
+    s_unk = main_samples(model, bank, M=400).cpu().numpy()        # main setting (trial-specific effect prior)
     torch.manual_seed(0)
-    s_unk = samples(model, bank, None, M=400).cpu().numpy()
+    s_unif = samples(model, bank, None, M=400).cpu().numpy()      # previous main setting (lambda unknown)
     # grouped k-fold EB
     trials = meta.trial.astype(str).values
     ut = np.unique(trials); rng = np.random.default_rng(seed); rng.shuffle(ut)
@@ -89,6 +90,7 @@ def main(mp, tag="e2_f50", k=5, seed=0):
     for noise in (False, True):
         sd = bank.sds if noise else None
         rr = collect(ids, taus, truth, s_unk, ROOT / f"results/r_{tag}", "ours_unk", sd)
+        rr += [r for r in collect(ids, taus, truth, s_unif, ROOT / f"results/r_{tag}", "ours_unif", sd) if r["method"] == "ours_unif"]
         rr += collect(ids, taus, truth, None, ROOT / f"results/sx_{tag}", "x", sd)
         rr += collect(ids, taus, truth, None, ROOT / f"results/pfn_{tag}", "x", sd)
         rr += [r for r in collect(ids, taus, truth, s_eb, ROOT / f"results/r_{tag}", "ours_eb", sd) if r["method"] == "ours_eb"]

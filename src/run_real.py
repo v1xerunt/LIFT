@@ -20,7 +20,7 @@ import numpy as np, pandas as pd, torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from realdata import trial_inputs, km_grid, rmst_np, rmst_var_km, write_r_inputs
-from eb import load, Bank, samples, score_matrix, lam_candidates, posterior_weights, mixture_samples, score
+from eb import load, Bank, samples, main_samples, score_matrix, lam_candidates, posterior_weights, mixture_samples, score
 from build_e2 import early_cut
 from run_e2 import e2_bank
 
@@ -265,10 +265,14 @@ def main(mp, seed=0, kappa=0.3):
     S_km = score_matrix(model, km_bank, cands)
     S_pool = score_matrix(model, pool_bank, cands)
     test_bank = bank_of(pairs)
+    # main LIFT prediction = trial-specific effect prior (eb.main_samples; label kept as "ours_unk" for the
+    # downstream scripts); "ours_unif" = previous main setting (lambda unknown). The borrowing (ours_gb*) variants
+    # are unchanged and still fall back to the lambda-unknown prediction.
+    s_unk = main_samples(model, test_bank, M=400, seed=0).cpu().numpy()
     torch.manual_seed(0)
-    s_unk = samples(model, test_bank, None, M=400).cpu().numpy()
-    names = ["ours_unk", "ours_gb", "ours_gb_cal", "ours_gb_cls", "ours_gb_cls_cal", "ours_gb_noIO_cal", "ours_gb_real_cal", "ours_gb_loo_cal"]
-    preds = {k: np.zeros_like(s_unk) for k in names}; preds["ours_unk"] = s_unk
+    s_unif = samples(model, test_bank, None, M=400).cpu().numpy()
+    names = ["ours_unk", "ours_unif", "ours_gb", "ours_gb_cal", "ours_gb_cls", "ours_gb_cls_cal", "ours_gb_noIO_cal", "ours_gb_real_cal", "ours_gb_loo_cal"]
+    preds = {k: np.zeros_like(s_unk) for k in names}; preds["ours_unk"] = s_unk; preds["ours_unif"] = s_unif
     log = []
     for i, p in enumerate(pairs):
         # prospective: only evidence published strictly before the test trial's early-cut paper, other trials only
@@ -289,7 +293,7 @@ def main(mp, seed=0, kappa=0.3):
             a_real = learn_alpha(model, [(pool_bank, ok_pool)], cands, w_real)
             preds["ours_gb_real_cal"][i] = inflate(mixture_samples(model, test_bank, cands, w_real, [i]).cpu().numpy(), a_real)[0]
         else:
-            preds["ours_gb_real_cal"][i] = s_unk[i]
+            preds["ours_gb_real_cal"][i] = s_unif[i]
         # temporal-drift test: same real evidence WITHOUT the publication-date restriction (leave-one-trial-out)
         loo = np.where([q["trial"] != p["trial"] for q in pool])[0]
         w_loo = posterior_weights(S_pool[:, loo], np.arange(len(loo)), w=1.0)

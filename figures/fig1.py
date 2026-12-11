@@ -252,9 +252,9 @@ T(gx, gy - 1.6, "month 1", fontsize=4.4, color=INK2, va="center")
 T(gx + ncol * cw - 0.3, gy - 1.6, "data cut", fontsize=4.4, color=INK2, va="center", ha="right")
 for lab, col, yy in [("experimental arm", BLUE, 101.6), ("control arm", GREY, 98.6), ("population mortality, time",
                                                                                          AQUA, 95.6),
-                     ("trial token, age and arm sizes", VIOLET, 92.6)]:
+                     ("trial token, age, arm sizes and\nsimulator settings around the\nearly hazard ratio", VIOLET, 92.6)]:
     cv.add_patch(Rectangle((62.3, yy - 0.9), 1.8, 1.8, fc=col, alpha=0.75, lw=0, zorder=3))
-    T(65.2, yy, lab, fontsize=4.6, color=INK2, va="center")
+    T(65.2, yy + (0.9 if "\n" in lab else 0), lab, fontsize=4.6, color=INK2, va="top" if "\n" in lab else "center", linespacing=1.1)
 
 # arrows into the tokens
 arrow(56.3, 127.5, 61.6, 121.0, col=GREY, lw=0.8)

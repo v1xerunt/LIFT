@@ -87,27 +87,15 @@ for k, m in enumerate(["ours_unk", "std_aic"]):
 ax = fig.add_axes(AX["d"])
 # trial-cluster bootstrap values reported in robustness analyses (robustness_final.txt)
 sub = {
-    "All forecast tests\n(126 tests, 72 trials)": {"ours_unk": (0.95, 0.72, 1.20)},
-    "Immune checkpoint inhibitors\n(81 tests, 40 trials)": {"ours_unk": (0.98, 0.68, 1.29), "survextrap": (1.45, 1.01, 1.80),
+    "All forecast tests\n(126 tests, 72 trials)": {"ours_unk": (1.02, 0.75, 1.32)},
+    "Immune checkpoint inhibitors\n(81 tests, 40 trials)": {"ours_unk": (0.98, 0.67, 1.35), "survextrap": (1.45, 1.01, 1.80),
         "spline_rel_aic": (1.44, 0.96, 1.84), "std_avg": (1.66, 1.22, 2.12), "std_aic": (2.00, 1.48, 2.63)},
-    "Other drug classes\n(45 tests, 32 trials)": {"ours_unk": (0.91, 0.55, 1.30), "survextrap": (2.21, 1.36, 3.40),
+    "Other drug classes\n(45 tests, 32 trials)": {"ours_unk": (1.09, 0.63, 1.60), "survextrap": (2.21, 1.36, 3.40),
         "spline_rel_aic": (2.88, 1.65, 4.67), "std_avg": (2.46, 1.64, 3.60), "std_aic": (2.43, 1.62, 3.60)},
-    "No curve flagged by\nquality checks (68, 46)": {"ours_unk": (0.79, 0.50, 1.06), "survextrap": (1.36, 1.01, 1.75),
-        "spline_rel_aic": (1.42, 0.98, 1.88), "std_avg": (1.66, 1.16, 2.25), "std_aic": (1.87, 1.27, 2.63)},
 }
 for m in ["survextrap", "spline_rel_aic", "std_avg", "std_aic"]:
     t = tab.set_index("m").loc[m]
     sub["All forecast tests\n(126 tests, 72 trials)"][m] = (t.mae, t.lo, t.hi)
-# all eligible trials including those outside the sampling frame
-ra = pd.read_csv(RES / "real_pairs_syn_v4_all_rows.csv")
-ma = pd.read_csv(RES / "real_pairs_syn_v4_all_meta.csv")
-ra = ra.merge(ma[["id", "trial"]], on="id"); ra["ae"] = (ra.d_est - ra.d_true).abs()
-key = f"Adding trials outside\nthe frame ({ra[ra.method=='ours_unk'].shape[0]}, {ma.trial.nunique()})"
-sub[key] = {}
-for m in ["ours_unk", "survextrap", "spline_rel_aic", "std_avg", "std_aic"]:
-    x = ra[ra.method == m].dropna(subset=["ae"])
-    lo, hi = cluster_boot(x, lambda d: d.ae.mean(), B=1000)
-    sub[key][m] = (x.ae.mean(), lo, hi)
 ms = ["ours_unk", "survextrap", "spline_rel_aic", "std_avg", "std_aic"]
 off = np.linspace(0.28, -0.28, len(ms))
 for i, (lab, dd) in enumerate(sub.items()):
@@ -129,14 +117,14 @@ panel(ax, "d", x=-0.50, y=1.01)
 
 # ---------------- e: arm-level long-term survival ----------------
 ax = fig.add_axes(AX["e"])
-lm = pd.read_csv(RES / "landmark_e3.csv")
+lm = pd.read_csv(RES / "landmark_e3_sx.csv")
 lm["Lcat"] = lm.landmark.astype(str)
 cats = [("24", "24 months"), ("36", "36 months"), ("60", "60 months"), ("tau", "Horizon")]
 ms2 = ["ours_unk", "survextrap", "spline_rel_aic", "std_avg", "std_aic", "mixcure_aic"]
-errcol = {"ours_unk": "err_ours", "std_aic": "err_std_aic", "std_avg": "err_std_avg",
+errcol = {"ours_unk": "err_ours", "survextrap": "err_survextrap", "std_aic": "err_std_aic", "std_avg": "err_std_avg",
           "spline_rel_aic": "err_spline_rel_aic", "mixcure_aic": "err_mixcure_aic"}
-ms2 = ["ours_unk", "spline_rel_aic", "std_avg", "std_aic", "mixcure_aic"]
-off = np.linspace(-0.3, 0.3, len(ms2))
+ms2 = ["ours_unk", "survextrap", "spline_rel_aic", "std_avg", "std_aic", "mixcure_aic"]
+off = np.linspace(-0.33, 0.33, len(ms2))
 for i, (c, lab) in enumerate(cats):
     x = lm[lm.Lcat == c]
     if i % 2 == 0:

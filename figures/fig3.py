@@ -14,7 +14,7 @@ M5 = ["ours_unk", "survextrap", "spline_rel_aic", "std_avg", "std_aic"]
 # ---------------- a: decision errors (trial-cluster bootstrap, stats_cluster.txt) ----------------
 ax = fig.add_axes(AX["a"])
 imp = {  # (estimate, lo, hi) in %
-    "ours_unk": [(11, 5, 18), (28, 18, 38), (10, 4, 16)],
+    "ours_unk": [(11, 6, 18), (26, 18, 36), (10, 4, 17)],
     "spline_rel_aic": [(23, 15, 32), (52, 41, 63), (33, 22, 43)],
     "survextrap": [(21, 13, 30), (50, 38, 61), (27, 16, 39)],
     "std_avg": [(23, 15, 32), (49, 39, 60), (25, 15, 34)],
@@ -43,7 +43,7 @@ panel(ax, "a", x=-0.13, y=1.08)
 
 # ---------------- b: probabilistic decision support (Brier skill) ----------------
 ax = fig.add_axes(AX["b"])
-skill = {"ours_unk": (0.55, 0.58), "survextrap": (0.22, 0.41), "spline_rel_aic": (0.07, 0.39),
+skill = {"ours_unk": (0.53, 0.59), "survextrap": (0.22, 0.41), "spline_rel_aic": (0.07, 0.39),
          "std_avg": (0.13, 0.41), "std_aic": (-0.02, 0.42)}
 for gi, lab in enumerate(["Gain ≥3 months", "Gain ≥6 months"]):
     for k, m in enumerate(M5):
@@ -58,7 +58,7 @@ panel(ax, "b", x=-0.55, y=1.08)
 
 # ---------------- c: follow-up needed to match accuracy ----------------
 ax = fig.add_axes(AX["c"])
-fits = {"ours_unk": (1.57, 0.44), "spline_rel_aic": (1.77, 0.70), "std_aic": (2.41, 0.75),
+fits = {"ours_unk": (1.61, 0.47), "spline_rel_aic": (1.77, 0.70), "std_aic": (2.41, 0.75),
         "std_avg": (2.16, 0.76), "survextrap": (1.86, 0.70)}   # exponent, error at ratio 1.5 (decisive.txt)
 fu = np.linspace(28, 100, 200)
 for m in M5:
@@ -109,12 +109,12 @@ for key, col, bins, xlab, letter in [("e1", "ratio_bin", ["<=1.5x", "1.5-2.5x", 
 
 # ---------------- f: convergence across successive data cuts ----------------
 traj = {
-    "CheckMate 9LA\nlung": [(21.2, -6.23, -4.35, -5.26, -0.75), (38.6, -0.21, -2.97, -3.36, -0.23),
-                                                   (62.1, 0.41, -0.05, -0.26, 0.48)],
-    "KEYNOTE-407\nlung": [(18.4, -4.79, -3.47, -1.05, -0.86), (30.5, -3.06, -1.48, -2.80, -0.40)],
-    "CheckMate 214\nkidney": [(43.2, -6.63, -2.69, -8.25, -2.82), (62.1, 0.23, 2.86, 0.42, 0.66),
-                                                   (73.5, -1.90, -2.82, -1.71, -1.50)],
-    "CheckMate 067\nmelanoma": [(45.5, -4.48, -5.61, -2.19, -3.32), (86.1, -0.64, -0.23, -0.55, -0.85)],
+    "CheckMate 9LA\nlung": [(21.2, -6.23, -4.35, -5.26, -0.92), (38.6, -0.21, -2.97, -3.36, -0.37),
+                                                   (62.1, 0.41, -0.05, -0.26, 0.39)],
+    "KEYNOTE-407\nlung": [(18.4, -4.79, -3.47, -1.05, -0.78), (30.5, -3.06, -1.48, -2.80, -0.66)],
+    "CheckMate 214\nkidney": [(43.2, -6.63, -2.69, -8.25, -3.17), (62.1, 0.23, 2.86, 0.42, 0.24),
+                                                   (73.5, -1.90, -2.82, -1.71, -1.59)],
+    "CheckMate 067\nmelanoma": [(45.5, -4.48, -5.61, -2.19, -4.00), (86.1, -0.64, -0.23, -0.55, -1.80)],
 }
 x0, wd, gap = 0.535, 0.098, 0.017
 for i, (name, pts) in enumerate(traj.items()):

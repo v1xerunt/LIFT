@@ -6,9 +6,9 @@ WHO GBR hazard] at every month, so that the ONS/WHO source difference cancels an
 'who' = the WHO country-mix hazard itself (secondary).
   A. per-trial background mortality: 5- and 10-year cumulative, UK vs country mix
   B. M2: SMR by year since randomisation (IO experimental / control arms), UK vs country mix
-  C. E3: our model (lambda unknown) RMST gain / per-arm error, UK vs country mix; arm-level landmarks (landmark_e3 rule)
+  C. E3: our model (main setting, eb.main_S) RMST gain / per-arm error, UK vs country mix; arm-level landmarks (landmark_e3 rule)
 
-python src/country_bg.py
+CUDA_VISIBLE_DEVICES=5 python src/country_bg.py
 """
 import sys
 from pathlib import Path
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from realdata import bg_hazard_lt, bg_hazard_country, trial_inputs, km_grid
 from run_real import build_items, pair_id, is_io
 from mechanisms import comparisons, events_pt, re_pool
-from eb import load, Bank
+from eb import load, Bank, main_S
 from model import rmst
 
 rng = np.random.default_rng(31)
@@ -86,7 +86,7 @@ def part_b():
 
 @torch.no_grad()
 def part_c():
-    print("\nC. E3 with country-mix background (our model, lambda unknown); identical seeds for UK and country runs")
+    print("\nC. E3 with country-mix background (our model, main setting: trial-specific effect prior); identical seeds for UK and country runs")
     cv = pd.read_csv(ROOT / "data/real/curves.csv")
     pairs, _ = build_items(cv, np.random.default_rng(0))
     model = load(ROOT / "runs/syn_v4/model.pt")
@@ -95,8 +95,7 @@ def part_c():
                                     for x, p in zip(base, pairs)]}
     res = {}
     for k, items in variants.items():
-        b = Bank(items, [p["truth"] for p in pairs], [p["tau"] for p in pairs]); torch.manual_seed(0)
-        S = model(b.f, b.pad, b.meta(None), b.Sbg, M=800)
+        b = Bank(items, [p["truth"] for p in pairs], [p["tau"] for p in pairs]); S = main_S(model, b, M=800)
         res[k] = (rmst(S, b.taus).cpu().numpy(), S.cpu().numpy())
     truth = np.array([p["truth"] for p in pairs]); trials = np.array([p["trial"] for p in pairs])
     out = pd.DataFrame(dict(id=[pair_id(p) for p in pairs], trial=trials, d_true=truth[:, 1] - truth[:, 0]))

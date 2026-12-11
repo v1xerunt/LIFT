@@ -2,7 +2,7 @@
 
 For every E3 pair and arm: S(L) at L = 24, 36, 60 months and at the truth horizon tau (only where the later cut has
 >= max(10, 5% N) at risk and L is beyond the early cut's follow-up). Ours = median of the frozen v4 model samples
-(lambda unknown); standard methods = the same R fits used in E3 (results/r_real). Error in percentage points.
+(main setting: trial-specific effect prior, eb.main_S); standard methods = the same R fits used in E3 (results/r_real). Error in percentage points.
 Also reports the tail error split by input maturity (median follow-up proxy: early-cut max FU) and by drug class.
 
 python src/landmark_e3.py
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from run_real import build_items, bank_of, pair_id, is_io
 from realdata import km_grid
-from eb import load
+from eb import load, main_S
 
 rng = np.random.default_rng(5)
 METHODS = ["std_aic", "std_avg", "spline_rel_aic", "spline_aic", "mixcure_aic"]
@@ -30,8 +30,8 @@ def boot(df, f, B=3000):
 def main():
     cv = pd.read_csv(ROOT / "data/real/curves.csv")
     pairs, _ = build_items(cv, np.random.default_rng(0))
-    model = load(ROOT / "runs/syn_v4/model.pt"); b = bank_of(pairs); torch.manual_seed(0)
-    S = model(b.f, b.pad, b.meta(None), b.Sbg, M=800).cpu().numpy()          # (n, M, 2, 241)
+    model = load(ROOT / "runs/syn_v4/model.pt"); b = bank_of(pairs)
+    S = main_S(model, b, M=800).cpu().numpy()          # (n, M, 2, 241)
     rows = []
     for i, p in enumerate(pairs):
         pid = pair_id(p); f = ROOT / "results/r_real" / f"{pid}.csv"

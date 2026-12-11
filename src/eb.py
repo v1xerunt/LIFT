@@ -4,7 +4,7 @@ The pretrained network q(. | early data, lambda) is frozen. For a set of histori
 choose lambda (6-d, unit cube) minimising the mean CRPS of the later-cut RMST functionals
 (per arm and the between-arm difference). Optionally one lambda per group (e.g. drug class).
 """
-import sys
+import os, sys
 from pathlib import Path
 import numpy as np, pandas as pd, torch
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,6 +40,7 @@ class Bank:
         self.f, self.pad = featurize(self.lt, self.Sbg, self.maxfu, None)
         self.truth = torch.tensor(np.array(truth), device=dev, dtype=torch.float32)    # (B,2)
         self.taus = torch.tensor(np.array(taus), device=dev, dtype=torch.float32)
+        self.lh = np.array([x.get("loghr", np.nan) for x in items], dtype=float)   # early-cut Cox log HR
         self.B = len(items)
 
     def meta(self, lam_unit):
@@ -62,6 +63,67 @@ def samples(model, bank, lam_unit, M=200, idx=None):
         S = model(f[i:i+128], pad[i:i+128], meta[i:i+128], Sbg[i:i+128], M=M)
         out.append(rmst(S, taus[i:i+128]))
     return torch.cat(out)                                              # (B,M,2)
+
+
+# ---------------------------------------------------------------------------
+# Main LIFT setting (2026-12-11): trial-specific effect prior.
+# The other five hyper-prior dimensions stay unknown (uniform over the training box, one draw shared by all
+# trials within a Monte-Carlo replicate); the treatment-effect centre loghr_mid (dimension 5) is drawn per trial
+# from N(early-cut Cox log HR, 0.16^2) truncated to the training range [log 0.45, log 1.05].
+# 0.16 = between-trial SD of the log HR net of sampling error in E2 (results/e2_empirical_hr.csv).
+# LIFT_PRIOR=unif restores the previous main setting (lambda unknown, meta flag 0).
+# ---------------------------------------------------------------------------
+PRIOR = os.environ.get("LIFT_PRIOR", "self")
+HR_LO, HR_HI, HR_SD, K_SELF = float(np.log(0.45)), float(np.log(1.05)), 0.16, 100
+HR_DIM = 5                                  # index of loghr_mid in sim.LAM_NAMES
+
+
+def self_lams(lh, K=K_SELF, seed=0):
+    """(K, B, LAMDIM) unit-cube lambda draws of the trial-specific prior."""
+    from scipy.stats import truncnorm
+    g = np.random.default_rng(seed)
+    B = len(lh)
+    lam = np.repeat(g.uniform(0, 1, (K, 1, LAMDIM)), B, 1)
+    ok = np.isfinite(lh)
+    if ok.any():
+        m = np.clip(lh[ok], HR_LO - 4 * HR_SD, HR_HI + 4 * HR_SD)
+        a, b = (HR_LO - m) / HR_SD, (HR_HI - m) / HR_SD
+        x = truncnorm.rvs(a[None], b[None], loc=m[None], scale=HR_SD, size=(K, ok.sum()), random_state=g)
+        lam[:, ok, HR_DIM] = (np.clip(x, HR_LO, HR_HI) - HR_LO) / (HR_HI - HR_LO)   # not estimable -> stays uniform
+    return lam
+
+
+def _split(M):
+    K = min(K_SELF, M); assert M % K == 0, f"M={M} must be a multiple of {K}"
+    return K, M // K
+
+
+@torch.no_grad()
+def main_samples(model, bank, M=400, idx=None, seed=0, prior=None):
+    """RMST samples (B, M, 2) of the main LIFT prediction (no historical borrowing)."""
+    if (prior or PRIOR) == "unif":
+        torch.manual_seed(seed); return samples(model, bank, None, M=M, idx=idx)
+    K, mper = _split(M); lams = self_lams(bank.lh, K, seed); out = []
+    for k in range(K):
+        torch.manual_seed(seed * 1000 + k)
+        out.append(samples(model, bank, lams[k], M=mper, idx=idx))
+    return torch.cat(out, 1)
+
+
+@torch.no_grad()
+def main_S(model, bank, M=800, idx=None, seed=0, prior=None):
+    """survival-curve samples (B, M, 2, T) of the main LIFT prediction."""
+    sl = slice(None) if idx is None else torch.as_tensor(np.atleast_1d(idx), device="cuda")
+    f, pad, Sbg = bank.f[sl], bank.pad[sl], bank.Sbg[sl]
+    if (prior or PRIOR) == "unif":
+        torch.manual_seed(seed); return model(f, pad, bank.meta(None)[sl], Sbg, M=M)
+    K, mper = _split(M); lams = self_lams(bank.lh, K, seed); out = []
+    for k in range(K):
+        torch.manual_seed(seed * 1000 + k)
+        meta = bank.meta(lams[k])[sl]
+        out.append(torch.cat([model(f[i:i + 128], pad[i:i + 128], meta[i:i + 128], Sbg[i:i + 128], M=mper)
+                              for i in range(0, f.shape[0], 128)]))
+    return torch.cat(out, 1)
 
 
 def crps_t(x, y):

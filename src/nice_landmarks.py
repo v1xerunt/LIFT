@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from run_real import control_flags, load_curve, demographics, arm_key
 from realdata import km_grid, trial_inputs
-from eb import load, Bank
+from eb import load, Bank, main_S
 
 rng = np.random.default_rng(11)
 ADJ = r"crossover-adjust|adjusted for cross|switch|2-stage|ipcw|rpsft|novel-therapy/crossover|crossover adjust"
@@ -102,11 +102,10 @@ def km_se(d, L):
 
 @torch.no_grad()
 def ours_S(items, M=1000):
-    """survival samples (n, M, 2, 241) from the frozen v4 model with lambda unknown (no historical borrowing)."""
+    """survival samples (n, M, 2, 241) from the frozen v4 model in the main setting (trial-specific effect prior, eb.main_S; no historical borrowing)."""
     model = load(ROOT / "runs/syn_v4/model.pt")
     bank = Bank(items, [[0.0, 0.0]] * len(items), [60.0] * len(items))
-    torch.manual_seed(0)
-    return model(bank.f, bank.pad, bank.meta(None), bank.Sbg, M=M).cpu().numpy()
+    return main_S(model, bank, M=M).cpu().numpy()
 
 
 def r_file_for(c):
