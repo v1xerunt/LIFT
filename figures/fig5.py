@@ -45,14 +45,14 @@ for side in ["control", "experimental"]:
 # ---------------- b: survival benefit implied by the same model ----------------
 ax = fig.add_axes(AX["b"])
 # nice_landmarks.txt section C; labels give appraisal, source, submitted model and landmark
-ben = pd.DataFrame([("TA581 company, 60 mo", "company", 3.955, 0.279), ("TA581 ERG, 60 mo", "erg", 7.755, 0.279),
-                    ("TA600 company, 24 mo", "company", 17.869, 7.970),
-                    ("TA650 company base case, 24 mo", "company", 4.832, 2.707),
-                    ("TA650 company base case, 36 mo", "company", 9.500, 5.613),
-                    ("TA650 company exponential, 24 mo", "company", 4.832, 2.707),
-                    ("TA650 company exponential, 36 mo", "company", 9.600, 5.613),
-                    ("TA650 company exponential, 60 mo", "company", 15.912, 8.868),
-                    ("TA683 company, 60 mo", "company", 2.794, 7.319), ("TA683 ERG, 60 mo", "erg", -4.206, 7.319)],
+ben = pd.DataFrame([("TA581 company, 60 mo", "company", 3.955, 0.212), ("TA581 ERG, 60 mo", "erg", 7.755, 0.212),
+                    ("TA600 company, 24 mo", "company", 17.869, 8.437),
+                    ("TA650 company base case, 24 mo", "company", 4.832, 2.862),
+                    ("TA650 company base case, 36 mo", "company", 9.500, 5.595),
+                    ("TA650 company exponential, 24 mo", "company", 4.832, 2.862),
+                    ("TA650 company exponential, 36 mo", "company", 9.600, 5.595),
+                    ("TA650 company exponential, 60 mo", "company", 15.912, 8.669),
+                    ("TA683 company, 60 mo", "company", 2.794, 6.469), ("TA683 ERG, 60 mo", "erg", -4.206, 6.469)],
                    columns=["ta", "src", "nice", "ours"])
 ben = ben.sort_values("nice").reset_index(drop=True)
 for i, r in ben.iterrows():
