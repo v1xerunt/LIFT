@@ -31,6 +31,9 @@ The trained model is in `LIFT_model_weights.zip` in the same record, with a mode
 | `scripts/digitize/` | Reconstruction of individual patient data from published figures (panel detection, curve extraction, risk tables, Guyot algorithm, checks against published statistics) |
 | `scripts/nice/` | Census of NICE appraisals, identification of pivotal trials and data cuts, extraction of appraisal predictions |
 | `scripts/baselines.R`, `scripts/survextrap_bl.R`, `scripts/pfn_baseline.py` | Comparators (flexsurv parametric models, Royston-Parmar and relative-survival splines, cure models, survextrap, SurvivalPFN) |
+| `scripts/joint_bl.R`, `scripts/joint_flex.R`, `scripts/pfn_joint.py` | Comparators fitted to both arms jointly with treatment as a covariate (survextrap, all flexsurv families, SurvivalPFN) |
+| `scripts/survextrap_bl_S.R`, `src/sx_landmark.py` | survextrap survival curves for arm-level landmarks |
+| `src/joint_eval.py` | Separate versus joint comparators, gain and arm-level errors on the common set of forecast tests |
 | `scripts/*_chain.sh` | End-to-end pipelines |
 | `figures/` | Scripts that draw the figures of the article |
 
@@ -57,6 +60,17 @@ Run the forecast tests and all downstream analyses with the trained model at `ru
 ```bash
 bash scripts/baseline_chain.sh      # comparators (R and SurvivalPFN)
 bash scripts/final_chain.sh         # LIFT forecasts, data-cut consistency, long-term analyses, decision metrics
+```
+
+Jointly fitted comparators and arm-level survextrap (inputs written by `run_real.py` to `data/proc/r_in/real`):
+
+```bash
+Rscript scripts/joint_bl.R        data/proc/r_in/real results/joint_real      <ncores>
+Rscript scripts/joint_flex.R      data/proc/r_in/real results/joint_flex_real <ncores>
+Rscript scripts/survextrap_bl_S.R data/proc/r_in/real results/sx_real_s       <ncores>
+python scripts/pfn_joint.py       data/proc/r_in/real results/pfn_joint_real
+python src/joint_eval.py
+python src/sx_landmark.py
 ```
 
 `scripts/downstream_chain.sh` reruns only the analyses from saved forecasts. The raw comparator outputs are included in the Zenodo archive, so the analyses can be reproduced without R. Set `PY` to choose the Python interpreter used by the shell pipelines.
