@@ -13,9 +13,10 @@ style()
 sys.path.insert(0, str(ROOT / "src"))
 
 W, H = 180, 214
-fig = plt.figure(figsize=(W * MM, H * MM))
+Y0 = 22          # panel c is compressed, the canvas starts at y = Y0
+fig = plt.figure(figsize=(W * MM, (H - Y0) * MM))
 cv = fig.add_axes([0, 0, 1, 1])
-cv.set_xlim(0, W); cv.set_ylim(0, H); cv.axis("off")
+cv.set_xlim(0, W); cv.set_ylim(Y0, H); cv.axis("off")
 
 PANEL_BG = "#f4f4f2"
 TRAIN = "#efedfb"       # violet tint for the training path
@@ -24,7 +25,7 @@ BLUE_T = "#e8f0fa"
 
 
 def A(x, y, w, h):
-    ax = fig.add_axes([x / W, y / H, w / W, h / H])
+    ax = fig.add_axes([x / W, (y - Y0) / (H - Y0), w / W, h / (H - Y0)])
     ax.patch.set_alpha(0)
     return ax
 
@@ -65,7 +66,7 @@ def thin(ax):
 # band geometry
 rbox(1.5, 151, W - 3, 61.5, fc=PANEL_BG, r=2.2, z=0)
 rbox(1.5, 78, W - 3, 70.5, fc=PANEL_BG, r=2.2, z=0)
-rbox(1.5, 1.5, W - 3, 74, fc=PANEL_BG, r=2.2, z=0)
+rbox(1.5, Y0 + 1.5, W - 3, 74 - Y0, fc=PANEL_BG, r=2.2, z=0)
 
 # =====================================================================================
 # a  Study design
@@ -420,12 +421,12 @@ header(71.5, "c", "Validation design")
 mt = pd.read_csv(RES / "real_pairs_syn_v4_meta.csv")
 mt["ici"] = mt.drug_class.astype(str).str.contains("IO")
 mt = mt.sort_values(["fu_early", "tau"]).reset_index(drop=True)
-ax = A(13, 9.5, 74, 49)
+ax = A(13, Y0 + 8.0, 74, 58.5 - Y0 - 8.0)
 LIGHT = {True: "#b8cdec", False: "#a7d9c6"}
 for i, rw in mt.iterrows():
     col = BLUE if rw.ici else AQUA
-    ax.plot([0, rw.fu_early], [i, i], color=col, lw=0.75, solid_capstyle="butt")
-    ax.plot([rw.fu_early, rw.tau], [i, i], color=LIGHT[rw.ici], lw=0.75, solid_capstyle="butt")
+    ax.plot([0, rw.fu_early], [i, i], color=col, lw=0.6, solid_capstyle="butt")
+    ax.plot([rw.fu_early, rw.tau], [i, i], color=LIGHT[rw.ici], lw=0.6, solid_capstyle="butt")
 ax.set_xlim(0, 132); ax.set_ylim(-1.5, len(mt) + 0.5)
 ax.set_xticks([0, 24, 48, 72, 96, 120]); ax.set_yticks([0, 50, 100])
 ax.set_yticklabels(["1", "50", "100"])
@@ -450,7 +451,7 @@ rows = [("Error of the forecast gain", "Fig. 2a–d", (1, 0, 0, 1)),
         ("Mortality of long-term survivors", "Fig. 4d", (0, 1, 0, 0)),
         ("Survival predictions in appraisals", "Fig. 5", (0, 0, 1, 0))]
 CX0, DX = 136.0, 8.2
-RY0, DY = 51.5, 6.0
+RY0, DY = 52.5, 3.75
 x_last = CX0 + DX * (len(cols) - 1)
 for i, (lab, figref, use) in enumerate(rows):
     y = RY0 - i * DY
@@ -461,7 +462,7 @@ for i, (lab, figref, use) in enumerate(rows):
     for j, u in enumerate(use):
         x = CX0 + j * DX
         if u:
-            cv.add_patch(Circle((x, y), 1.15, fc=BLUE, ec="none", zorder=4))
+            cv.add_patch(Circle((x, y), 1.05, fc=BLUE, ec="none", zorder=4))
         else:
             cv.add_patch(Circle((x, y), 0.45, fc=GREY_L, ec="none", zorder=4))
 for j, lab in enumerate(cols):
