@@ -61,3 +61,84 @@ axs[1].legend(handles=[Line2D([], [], marker="s", ls="", color=METHOD_COLOR[m], 
               fontsize=5.8, loc="upper left", handletextpad=0.3)
 save(fig, "figS2_arm_maturity")
 print(lm.groupby("fu_bin").apply(lambda d: d[list(cols.values())].abs().mean()).round(1))
+
+# ---------- S2 in the manuscript: tumour type ----------
+import re
+
+
+def disease(c):
+    """Tumour group of a trial (as src/disease_map.py)."""
+    c = str(c).lower()
+    if "uveal" in c: return "other"
+    if "melanoma" in c: return "melanoma"
+    if re.search(r"nsclc|non-small|sclc|lung", c): return "lung"
+    if re.search(r"breast|mbc|her2|hr\+", c): return "breast"
+    if re.search(r"rcc|renal", c): return "kidney"
+    if re.search(r"prostate|hspc|crpc|mcspc", c): return "prostate"
+    if re.search(r"urothelial|bladder", c): return "urothelial"
+    if re.search(r"oesophag|esophag|gastric|gej|hcc|hepato|biliary|colorectal|pancrea", c): return "GI"
+    return "other"
+
+
+NAME = {"lung": "Lung", "melanoma": "Melanoma", "breast": "Breast", "kidney": "Kidney", "GI": "Gastrointestinal",
+        "prostate": "Prostate", "urothelial": "Urothelial", "other": "Other tumours"}
+# joint two-arm survextrap by tumour group (output of src/disease_eval.py)
+JOINT = {"lung": 1.19, "melanoma": 1.43, "breast": 0.75, "kidney": 1.59, "GI": 0.39, "prostate": 0.54, "other": 3.59, "urothelial": 0.47}
+# change in error when the tumour type is supplied, against the same procedure without it (outputs of src/disease_eval.py and src/finetune_disease.py)
+CHANGE = [("Correction by the mean\nerror of other trials", (0.078, -0.089, 0.247), (-0.043, -0.526, 0.466)),
+          ("Simulator settings learned\nfrom other trials", (-0.040, -0.153, 0.062), (-0.06, -0.43, 0.31)),
+          ("Additional network input\nlearned from real trials", (-0.018, -0.068, 0.031), (-0.02, -0.16, 0.13))]
+
+mt = pd.read_csv(RES / "real_pairs_syn_v4_meta.csv")
+rw = pd.read_csv(RES / "real_pairs_syn_v4_rows.csv")
+rw["ae"] = (rw.d_est - rw.d_true).abs()
+w = rw.pivot_table(index="id", columns="method", values="ae").reindex(mt.id).reset_index()
+w["dis"], w["trial"] = mt.cancer.map(disease).values, mt.trial.values
+order = w[w.dis != "other"].groupby("dis").ours_unk.mean().sort_values(ascending=False).index.tolist() + ["other"]
+
+fig = plt.figure(figsize=(FULL, 78 * MM))
+gs = fig.add_gridspec(1, 3, width_ratios=[1.75, 0.8, 0.8], wspace=0.12, left=0.13, right=0.99, top=0.86, bottom=0.14)
+ax = fig.add_subplot(gs[0])
+y = np.arange(len(order))[::-1]
+for yy, g in zip(y, order):
+    d = w[w.dis == g]
+    lo, hi = cluster_boot(d, lambda s: s.ours_unk.mean())
+    pts = [d.survextrap.mean(), d.std_avg.mean(), JOINT[g], d.ours_unk.mean()]
+    ax.plot([min(pts), max(pts)], [yy, yy], color=GREY_L, lw=0.8, zorder=1)
+    ax.plot([lo, hi], [yy, yy], color=BLUE, lw=1.3, zorder=2)
+    ax.scatter(pts[1], yy, s=20, color=METHOD_COLOR["std_avg"], lw=0, zorder=3)
+    ax.scatter(pts[0], yy, s=20, color=AQUA, lw=0, zorder=3)
+    ax.scatter(pts[2], yy, s=17, facecolor="white", edgecolor=AQUA, lw=0.9, zorder=3)
+    ax.scatter(pts[3], yy, s=26, color=BLUE, edgecolor="white", lw=0.5, zorder=4)
+    print(g, len(d), d.trial.nunique(), [round(float(p), 2) for p in pts], round(lo, 2), round(hi, 2))
+ax.set_yticks(y)
+ax.set_yticklabels([f"{NAME[g]}\n{(w.dis == g).sum()} tests, {w[w.dis == g].trial.nunique()} trials" for g in order], linespacing=1.15)
+ax.tick_params(axis="y", length=0)
+ax.set_xlim(0, 4.4); ax.set_ylim(-0.6, len(order) - 0.4)
+ax.set_xlabel("Mean absolute error of the forecast gain (months)")
+h = [Line2D([], [], marker="o", ls="-", lw=1.3, color=BLUE, ms=4.6, mec="white", mew=0.5, label="LIFT (95% CI)"),
+     Line2D([], [], marker="o", ls="", color=AQUA, mew=0, ms=4.4, label="survextrap"),
+     Line2D([], [], marker="o", ls="", mfc="white", mec=AQUA, mew=0.9, ms=4, label="survextrap, joint fit"),
+     Line2D([], [], marker="o", ls="", color=METHOD_COLOR["std_avg"], mew=0, ms=4.4, label="Parametric (averaged)")]
+ax.legend(handles=h, loc="lower right", bbox_to_anchor=(1.0, 0.13), fontsize=5.8, handletextpad=0.5, labelspacing=0.45)
+fig.text(0.005, 0.89, "a", fontsize=8.5, fontweight="bold", va="bottom")
+# room for the row labels of panel b
+bb = gs[1].get_position(fig); right = gs[2].get_position(fig).x1
+L0, W0 = bb.x0 + 0.135, (right - bb.x0 - 0.135 - 0.03) / 2
+yb = [2, 1, 0]
+for k, (letter, unit) in enumerate([("b", "Forecast gain\n(months)"), ("c", "Arm survival\n(percentage points)")]):
+    a = fig.add_axes([L0 + k * (W0 + 0.03), 0.32, W0, 0.54])
+    a.axvline(0, color=INK2, lw=0.6)
+    for yy, row in zip(yb, CHANGE):
+        m, lo, hi = row[1 + k]
+        a.plot([lo, hi], [yy, yy], color=BLUE, lw=1.3)
+        a.scatter(m, yy, s=24, color=BLUE, edgecolor="white", lw=0.5, zorder=3)
+    lim = 0.32 if k == 0 else 0.68
+    a.set_xlim(-lim, lim); a.set_ylim(-0.6, 2.6)
+    a.set_xticks([-0.2, 0, 0.2] if k == 0 else [-0.5, 0, 0.5])
+    a.set_yticks(yb); a.set_yticklabels([r[0] for r in CHANGE] if k == 0 else [], linespacing=1.15)
+    a.tick_params(axis="y", length=0)
+    a.set_xlabel(unit)
+    fig.text(bb.x0 + 0.02 if k == 0 else L0 + W0 + 0.03, 0.89, letter, fontsize=8.5, fontweight="bold", va="bottom")
+fig.text(right, 0.10, "Change in mean absolute error when the tumour type is supplied", ha="right", va="top", fontsize=6.5)
+save(fig, "figS_tumour_type")

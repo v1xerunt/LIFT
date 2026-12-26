@@ -6,6 +6,10 @@ LIFT forecasts the long-term overall survival of both arms of a randomized trial
 
 The repository also contains the pipeline that reconstructs individual patient data from published Kaplan-Meier curves, the comparator methods, and every analysis reported in the article.
 
+## Web application
+
+LIFT can be used without installation at https://argoshare.is.ed.ac.uk/lift-survival/. It takes one row per patient (time, event, arm) and returns the forecast survival curves, landmark survival and gain in restricted mean survival time next to standard parametric and spline models.
+
 ## Data
 
 The reconstructed data, the NICE sampling frame, the extracted appraisal predictions and all analysis outputs are available on Zenodo: https://doi.org/10.5281/zenodo.24450183. Unzip `LIFT_data.zip` at the root of this repository. It creates `data/` and `results/` in the layout the code expects.
@@ -34,6 +38,7 @@ The trained model is in `LIFT_model_weights.zip` in the same record, with a mode
 | `scripts/joint_bl.R`, `scripts/joint_flex.R`, `scripts/pfn_joint.py` | Comparators fitted to both arms jointly with treatment as a covariate (survextrap, all flexsurv families, SurvivalPFN) |
 | `scripts/survextrap_bl_S.R`, `src/sx_landmark.py` | survextrap survival curves for arm-level landmarks |
 | `src/joint_eval.py` | Separate versus joint comparators, gain and arm-level errors on the common set of forecast tests |
+| `src/disease_map.py`, `src/disease_eval.py`, `src/finetune_disease.py` | Forecast accuracy by tumour type, and three ways of supplying the tumour type to LIFT |
 | `scripts/*_chain.sh` | End-to-end pipelines |
 | `figures/` | Scripts that draw the figures of the article |
 
@@ -71,6 +76,13 @@ Rscript scripts/survextrap_bl_S.R data/proc/r_in/real results/sx_real_s       <n
 python scripts/pfn_joint.py       data/proc/r_in/real results/pfn_joint_real
 python src/joint_eval.py
 python src/sx_landmark.py
+```
+
+Accuracy by tumour type and the experiments that supply it (GPU, after the steps above):
+
+```bash
+E2_DEMO=1 python src/disease_eval.py
+E2_DEMO=1 python src/finetune_disease.py
 ```
 
 `scripts/downstream_chain.sh` reruns only the analyses from saved forecasts. The raw comparator outputs are included in the Zenodo archive, so the analyses can be reproduced without R. Set `PY` to choose the Python interpreter used by the shell pipelines.
