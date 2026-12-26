@@ -40,6 +40,8 @@ The trained model is in `LIFT_model_weights.zip` in the same record, with a mode
 | `src/joint_eval.py` | Separate versus joint comparators, gain and arm-level errors on the common set of forecast tests |
 | `src/disease_map.py`, `src/disease_eval.py`, `src/finetune_disease.py` | Forecast accuracy by tumour type, and three ways of supplying the tumour type to LIFT |
 | `src/stage_eval.py` | Forecast error and standardized mortality ratios by disease stage |
+| `src/extrapolated_segment.py`, `src/eval_common.py` | Error on the part of the gain after the input data cut, and at the data cut available at the first appraisal |
+| `src/calibration.py`, `src/sim_trials.py` | Interval coverage on simulated and real trials |
 | `scripts/*_chain.sh` | End-to-end pipelines |
 | `figures/` | Scripts that draw the figures of the article |
 

@@ -32,6 +32,12 @@ def main():
     meta = pd.read_csv(ROOT / "results/real_pairs_syn_v4_meta.csv")
     rows = rows.drop(columns=[c for c in ("trial", "tau") if c in rows.columns]).merge(meta[["id", "trial", "tau", "fu_early", "ratio"]], on="id")
     truth = rows.groupby("id").d_true.first()
+    # Saved intervals include the sampling SD of the observed gain. Early and later cuts share patients, so that noise is
+    # already part of the forecast error and is removed here before intervals are scored.
+    z = 1.96 * np.hypot(rows.sd_c, rows.sd_t)
+    lo = rows.d_est - np.sqrt(((rows.d_est - rows.d_lo) ** 2 - z ** 2).clip(lower=0))
+    hi = rows.d_est + np.sqrt(((rows.d_hi - rows.d_est) ** 2 - z ** 2).clip(lower=0))
+    rows["d_lo"], rows["d_hi"] = lo, hi
     # ---------------- D1 oracle ----------------
     cand_rows = []
     for pid in truth.index:
@@ -96,6 +102,18 @@ def main():
             tau = 120.0
             print(f"      ours at {r_o:.0f}x ({tau / r_o:.0f} mo FU for a 10-y horizon) ~ {m} at {r_c:.2f}x -> "
                   f"{tau / r_c - tau / r_o:+.0f} months of extra follow-up needed by {m}")
+
+    # 95% CI (trial-cluster bootstrap) of the extra follow-up when LIFT has 40 months for a 10-year horizon
+    G = {m: {t: x[["ratio", "ae"]].values for t, x in R[R.method == m].groupby("trial")} for m in CUR + ["ours_unk"]}
+    ids = R.trial.unique()
+
+    def extra(ts, m, fu=40.0, tau=120.0):
+        k = [np.polyfit(np.log(a[:, 0]), np.log(a[:, 1].clip(0.05)), 1)
+             for a in (np.vstack([G[q][t] for t in ts if t in G[q]]) for q in ("ours_unk", m))]
+        return tau / np.exp((np.polyval(k[0], np.log(tau / fu)) - k[1][1]) / k[1][0]) - fu if k[1][0] > 0 else np.nan
+    for m in CUR:
+        v = [extra(rng.choice(ids, len(ids)), m) for _ in range(1000)]
+        print(f"      extra follow-up {m:15s} {extra(ids, m):.0f} months ({np.nanpercentile(v, 2.5):.0f} to {np.nanpercentile(v, 97.5):.0f})")
 
 
 if __name__ == "__main__":

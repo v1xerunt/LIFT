@@ -1,4 +1,4 @@
-"""Figure 2: prospective validation on successive data cuts."""
+"""Figure 2: forecast accuracy on successive data cuts."""
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt

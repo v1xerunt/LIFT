@@ -40,7 +40,7 @@ def main(B=4000):
               **{s: x for s, x in i.groupby(i.trial.map(st))}}
     print("\nStandardized mortality ratio of ICI arms by year since randomization")
     for s, d in groups.items():
-        for y in (1, 3, 5):
+        for y in (1, 3, 5, 6):
             h = d[d.year == y]; p = re_pool(h.logsmr, h.v)
             print(f"  {s:20s} year {y}: {np.exp(p['est']):.1f} ({np.exp(p['lo']):.1f}-{np.exp(p['hi']):.1f}), {len(h)} arms, {h.trial.nunique()} trials")
 

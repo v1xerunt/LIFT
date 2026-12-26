@@ -91,6 +91,8 @@ def _trial_comparisons(trial, g):
     elif "breast" in canc: male = 0.0
     for (_, r), f in zip(gc.iterrows(), fl):
         if f: continue
+        # only arms as randomised: groups defined after randomisation (later therapy, ctDNA status, completers) differ in population
+        if str(r.get("population", "")) != str(ctrl.get("population", "")): continue
         out.append(dict(trial=trial, cut=c, io=is_io(r.drug_class), cancer=r.cancer, drug_class=r.drug_class,
                         ctrl=load_curve(ctrl.file), trt=load_curve(r.file), arm=r.arm, age=age, male=male,
                         fu=max(load_curve(r.file).time.max(), load_curve(ctrl.file).time.max())))

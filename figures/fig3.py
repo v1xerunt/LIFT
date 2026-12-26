@@ -43,8 +43,8 @@ panel(ax, "a", x=-0.13, y=1.08)
 
 # ---------------- b: probabilistic decision support (Brier skill) ----------------
 ax = fig.add_axes(AX["b"])
-skill = {"ours_unk": (0.53, 0.59), "survextrap": (0.22, 0.41), "spline_rel_aic": (0.07, 0.39),
-         "std_avg": (0.13, 0.41), "std_aic": (-0.02, 0.42)}
+skill = {"ours_unk": (0.58, 0.65), "survextrap": (0.25, 0.43), "spline_rel_aic": (0.07, 0.40),
+         "std_avg": (0.15, 0.43), "std_aic": (-0.03, 0.43)}
 for gi, lab in enumerate(["Gain ≥3 months", "Gain ≥6 months"]):
     for k, m in enumerate(M5):
         x = gi + (k - 2) * 0.16

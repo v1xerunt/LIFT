@@ -442,7 +442,7 @@ ax.legend(handles=[hs[0], hs[2], hs[1], hs[3]], loc="lower left", ncol=2, fontsi
           labelspacing=0.3, columnspacing=1.2, borderaxespad=0.0, bbox_to_anchor=(0.0, 1.02))
 
 # right: which data each analysis uses
-cols = ["Forecast tests (126)", "Most mature data cuts (135)", "Appraisal predictions (48)", "Simulated trials (300)"]
+cols = ["Forecast tests (126)", "Most mature data cuts (127)", "Appraisal predictions (48)", "Simulated trials (300)"]
 rows = [("Error of the forecast gain", "Fig. 2a–d", (1, 0, 0, 1)),
         ("Arm-level survival", "Fig. 2e", (1, 0, 0, 0)),
         ("Decision errors and probabilities", "Fig. 3a,b", (1, 0, 0, 0)),
