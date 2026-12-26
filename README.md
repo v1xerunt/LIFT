@@ -39,6 +39,7 @@ The trained model is in `LIFT_model_weights.zip` in the same record, with a mode
 | `scripts/survextrap_bl_S.R`, `src/sx_landmark.py` | survextrap survival curves for arm-level landmarks |
 | `src/joint_eval.py` | Separate versus joint comparators, gain and arm-level errors on the common set of forecast tests |
 | `src/disease_map.py`, `src/disease_eval.py`, `src/finetune_disease.py` | Forecast accuracy by tumour type, and three ways of supplying the tumour type to LIFT |
+| `src/stage_eval.py` | Forecast error and standardized mortality ratios by disease stage |
 | `scripts/*_chain.sh` | End-to-end pipelines |
 | `figures/` | Scripts that draw the figures of the article |
 
